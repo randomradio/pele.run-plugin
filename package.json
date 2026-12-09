@@ -1,6 +1,6 @@
 {
   "name": "pele.run-plugin",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Cindy plugin integrating pele as a theme-aware Mermaid diagram renderer.",
   "scripts": {
     "build": "node scripts/build-ui.mjs",
