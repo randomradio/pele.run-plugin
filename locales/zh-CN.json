@@ -1,0 +1,10 @@
+{
+  "name": "Pele Mermaid",
+  "description": "由 Pele (pele.run) 驱动的 Cindy 轻量级离线 Mermaid 图表渲染插件。支持将流程图、时序图、类图、状态图、ER 图等渲染为自适应浅色/深色主题的 SVG，提供对话内嵌工具、AI 回复正文渲染视图与实时演练场，具备流式安全保护与语法错误自动降级。",
+  "whenToUse": "当用户希望使用 Pele (pele.run) 渲染、绘制或预览 Mermaid 图表（流程图、时序图、类图、状态图、ER 图、甘特图等），或将 AI 回复中的 Mermaid 代码块渲染为自适应主题的 SVG 时使用。",
+  "tools": {
+    "render_mermaid": {
+      "description": "使用 Pele (pele.run) 离线将 Mermaid 代码渲染为自适应主题的交互式 SVG 图表卡片。"
+    }
+  }
+}

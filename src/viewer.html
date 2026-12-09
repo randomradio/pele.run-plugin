@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pele Mermaid</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --pm-bg: var(--color-background-primary, var(--bg-surface, #ffffff));
+  --pm-fg: var(--color-text-primary, var(--text-primary, #100f0f));
+  --pm-muted: var(--color-text-secondary, var(--text-secondary, #6f6e69));
+  --pm-surface: var(--color-background-secondary, var(--bg-subtle, #f2f0e5));
+  --pm-surface-alt: var(--color-background-tertiary, var(--bg-muted, #e6e4d9));
+  --pm-border: var(--color-border-primary, var(--border-default, #cecdc3));
+  --pm-font-sans: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  --pm-font-mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --pm-bg: var(--color-background-primary, var(--bg-surface, #161616));
+    --pm-fg: var(--color-text-primary, var(--text-primary, #f0eee6));
+    --pm-muted: var(--color-text-secondary, var(--text-secondary, #9c9a92));
+    --pm-surface: var(--color-background-secondary, var(--bg-subtle, #20201e));
+    --pm-surface-alt: var(--color-background-tertiary, var(--bg-muted, #2a2a27));
+    --pm-border: var(--color-border-primary, var(--border-default, #3a3a36));
+  }
+}
+
+:root[data-theme="dark"] {
+  --pm-bg: var(--color-background-primary, var(--bg-surface, #161616));
+  --pm-fg: var(--color-text-primary, var(--text-primary, #f0eee6));
+  --pm-muted: var(--color-text-secondary, var(--text-secondary, #9c9a92));
+  --pm-surface: var(--color-background-secondary, var(--bg-subtle, #20201e));
+  --pm-surface-alt: var(--color-background-tertiary, var(--bg-muted, #2a2a27));
+  --pm-border: var(--color-border-primary, var(--border-default, #3a3a36));
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--pm-bg);
+  color: var(--pm-fg);
+  font: 14px/1.55 var(--pm-font-sans);
+}
+
+body.fixed-height {
+  height: 100vh;
+  overflow: auto;
+}
+
+.app-root {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.diagram-card {
+  border: 1px solid var(--pm-border);
+  border-radius: 10px;
+  background: var(--pm-bg);
+  overflow: hidden;
+}
+
+.diagram-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--pm-surface);
+  border-bottom: 1px solid var(--pm-border);
+}
+
+.diagram-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.diagram-title {
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--pm-surface-alt);
+  color: var(--pm-muted);
+  border: 1px solid var(--pm-border);
+}
+
+.badge-warn {
+  color: #b45309;
+}
+
+:root[data-theme="dark"] .badge-warn {
+  color: #f59e0b;
+}
+
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+button {
+  appearance: none;
+  border: 1px solid var(--pm-border);
+  background: var(--pm-bg);
+  color: var(--pm-fg);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font: 12px/1.4 var(--pm-font-sans);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--pm-surface-alt);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.active {
+  background: var(--pm-surface-alt);
+  font-weight: 600;
+}
+
+.pele-diagram-wrapper {
+  --pele-bg: var(--color-background-primary, var(--bg-surface, var(--pm-bg)));
+  --pele-fg: var(--color-text-primary, var(--text-primary, var(--pm-fg)));
+  --pele-muted: var(--color-text-secondary, var(--text-secondary, var(--pm-muted)));
+  --pele-line: var(--color-text-primary, var(--border-strong, var(--pm-fg)));
+  --pele-surface: var(--color-background-secondary, var(--bg-subtle, var(--pm-surface)));
+  --pele-surface-alt: var(--color-background-tertiary, var(--bg-muted, var(--pm-surface-alt)));
+  --pele-border: var(--color-border-primary, var(--border-default, var(--pm-border)));
+  overflow-x: auto;
+  padding: 16px;
+  background: var(--pele-bg);
+}
+
+.pele-diagram-stage {
+  transform-origin: top left;
+  display: inline-block;
+  min-width: 100%;
+}
+
+.pele-diagram-stage svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.code-block {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--pm-surface);
+  color: var(--pm-fg);
+  font: 12.5px/1.55 var(--pm-font-mono);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.fallback-notice {
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--pm-muted);
+  background: var(--pm-surface-alt);
+  border-bottom: 1px solid var(--pm-border);
+}
+
+.prose-segment {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.generic-code-wrap {
+  border: 1px solid var(--pm-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.generic-code-lang {
+  padding: 4px 10px;
+  font-size: 11px;
+  color: var(--pm-muted);
+  background: var(--pm-surface-alt);
+  border-bottom: 1px solid var(--pm-border);
+  font-family: var(--pm-font-mono);
+}
+
+.playground-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 720px) {
+  .playground-grid {
+    grid-template-columns: minmax(260px, 0.9fr) minmax(320px, 1.1fr);
+    align-items: start;
+  }
+}
+
+.editor-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editor-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sample-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+textarea.mermaid-input {
+  width: 100%;
+  min-height: 220px;
+  resize: vertical;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--pm-border);
+  background: var(--pm-surface);
+  color: var(--pm-fg);
+  font: 12.5px/1.55 var(--pm-font-mono);
+}
+
+.empty-state {
+  padding: 20px;
+  text-align: center;
+  color: var(--pm-muted);
+  border: 1px dashed var(--pm-border);
+  border-radius: 10px;
+}
+
+.sr-status {
+  font-size: 12px;
+  color: var(--pm-muted);
+}
+</style>
+</head>
+<body>
+<div id="root" class="app-root">
+  <div class="empty-state" id="loading">Loading Pele Mermaid…</div>
+</div>
+
+<!-- PELE_SCRIPT -->
+
+<script type="module">
+import { App } from '@modelcontextprotocol/ext-apps';
+
+const STRINGS = {
+  en: {
+    loading: 'Loading Pele Mermaid…',
+    title: 'Pele Mermaid',
+    playgroundTitle: 'Pele Mermaid Playground',
+    diagramDefault: 'Mermaid Diagram',
+    source: 'Source',
+    diagram: 'Diagram',
+    copySource: 'Copy Mermaid',
+    copySvg: 'Copy SVG',
+    copied: 'Copied',
+    copyFailed: 'Copy unavailable',
+    zoomReset: '100%',
+    streamingGuard: 'Streaming — waiting for closing ``` fence before rendering.',
+    syntaxFallback: 'Could not render diagram; showing raw Mermaid source:',
+    noMermaid: 'No ```mermaid blocks found in this message.',
+    editorLabel: 'Mermaid Source',
+    sampleFlow: 'Flowchart',
+    sampleSeq: 'Sequence',
+    sampleState: 'State',
+    waitingResult: 'Waiting for Mermaid diagram input…',
+  },
+  zh: {
+    loading: '正在加载 Pele Mermaid…',
+    title: 'Pele Mermaid',
+    playgroundTitle: 'Pele Mermaid 演练场',
+    diagramDefault: 'Mermaid 图表',
+    source: '源码',
+    diagram: '图表',
+    copySource: '复制代码',
+    copySvg: '复制 SVG',
+    copied: '已复制',
+    copyFailed: '无法复制',
+    zoomReset: '100%',
+    streamingGuard: '正在流式输出——等待闭合 ``` 围栏后再渲染。',
+    syntaxFallback: '图表语法暂无法渲染，已回退为原始代码块：',
+    noMermaid: '当前消息中未检测到 ```mermaid 代码块。',
+    editorLabel: 'Mermaid 源码',
+    sampleFlow: '流程图',
+    sampleSeq: '时序图',
+    sampleState: '状态图',
+    waitingResult: '正在等待 Mermaid 图表数据…',
+  },
+};
+
+const SAMPLES = {
+  flow: `flowchart LR
+  A[User Prompt] --> B{Has Mermaid?}
+  B -- Yes --> C[Pele render()]
+  B -- No --> D[Plain Markdown]
+  C --> E[Theme-aware SVG]`,
+  seq: `sequenceDiagram
+  participant Agent
+  participant Pele
+  participant Cindy
+  Agent->>Pele: Mermaid code
+  Pele-->>Cindy: Theme-aware SVG
+  Cindy->>Agent: Interactive card`,
+  state: `stateDiagram-v2
+  [*] --> Streaming
+  Streaming --> Guarded: Unclosed fence
+  Streaming --> Rendered: Closing fence detected
+  Rendered --> Fallback: Syntax error
+  Rendered --> [*]`,
+};
+
+const app = new App({ name: 'Pele Mermaid', version: '1.0.0' }, {}, { autoResize: true });
+const root = document.getElementById('root');
+
+let locale = 'en';
+let toolPayload = null;
+let playgroundCode = SAMPLES.flow;
+let diagramCounter = 0;
+
+function t(key) {
+  return (STRINGS[locale] || STRINGS.en)[key] || STRINGS.en[key] || key;
+}
+
+function detectLocale(hostContext) {
+  const raw = String(hostContext?.locale || navigator.language || 'en').toLowerCase();
+  return raw.startsWith('zh') ? 'zh' : 'en';
+}
+
+function applyHostTheme(hostContext) {
+  if (!hostContext) return;
+  locale = detectLocale(hostContext);
+  document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
+
+  const theme = hostContext.theme;
+  if (theme === 'dark' || theme === 'light') {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+  }
+
+  const vars = hostContext.styles?.variables;
+  if (vars && typeof vars === 'object') {
+    for (const [key, value] of Object.entries(vars)) {
+      if (typeof key === 'string' && key.startsWith('--') && typeof value === 'string') {
+        document.documentElement.style.setProperty(key, value);
+      }
+    }
+  }
+
+  const dims = hostContext.containerDimensions;
+  const isFixed = dims && typeof dims.height === 'number' && dims.height > 0 && dims.maxHeight === undefined;
+  document.body.classList.toggle('fixed-height', Boolean(isFixed));
+}
+
+/**
+ * Parse markdown into segments with streaming safety:
+ * - Closed ```mermaid (or ~~~mermaid) fences are marked { type: 'mermaid', closed: true }
+ * - Unclosed ```mermaid fences are marked { type: 'mermaid', closed: false } so pele.render() is NOT invoked mid-stream
+ * - Other fenced code blocks and prose are preserved cleanly
+ */
+function parseMarkdownSegments(markdown) {
+  const lines = String(markdown || '').split(/\r?\n/);
+  const segments = [];
+  let textBuf = [];
+  let inFence = false;
+  let fenceChar = '';
+  let fenceLen = 0;
+  let fenceLang = '';
+  let fenceLines = [];
+
+  const flushText = () => {
+    if (!textBuf.length) return;
+    const text = textBuf.join('\n');
+    if (text.trim()) {
+      segments.push({ type: 'prose', text });
+    }
+    textBuf = [];
+  };
+
+  for (const line of lines) {
+    if (!inFence) {
+      const openMatch = line.match(/^[ \t]{0,3}(`{3,}|~{3,})[ \t]*([^\s`~]*).*$/);
+      if (openMatch) {
+        flushText();
+        inFence = true;
+        fenceChar = openMatch[1][0];
+        fenceLen = openMatch[1].length;
+        fenceLang = (openMatch[2] || '').trim().toLowerCase();
+        fenceLines = [];
+      } else {
+        textBuf.push(line);
+      }
+    } else {
+      const closeRe = new RegExp(`^[ \\t]{0,3}${fenceChar}{${fenceLen},}[ \\t]*$`);
+      if (closeRe.test(line)) {
+        const code = fenceLines.join('\n');
+        if (fenceLang === 'mermaid') {
+          segments.push({ type: 'mermaid', code, closed: true });
+        } else {
+          segments.push({ type: 'code', lang: fenceLang, code, closed: true });
+        }
+        inFence = false;
+        fenceChar = '';
+        fenceLen = 0;
+        fenceLang = '';
+        fenceLines = [];
+      } else {
+        fenceLines.push(line);
+      }
+    }
+  }
+
+  if (inFence) {
+    const code = fenceLines.join('\n');
+    if (fenceLang === 'mermaid') {
+      segments.push({ type: 'mermaid', code, closed: false });
+    } else {
+      segments.push({ type: 'code', lang: fenceLang, code, closed: false });
+    }
+  } else {
+    flushText();
+  }
+
+  return segments;
+}
+
+async function copyText(text, button) {
+  const original = button.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = t('copied');
+  } catch {
+    button.textContent = t('copyFailed');
+  }
+  setTimeout(() => {
+    button.textContent = original;
+  }, 1500);
+}
+
+function createMermaidCard(code, options = {}) {
+  const { title = '', closed = true } = options;
+  const card = document.createElement('section');
+  card.className = 'diagram-card';
+
+  const toolbar = document.createElement('div');
+  toolbar.className = 'diagram-toolbar';
+
+  const meta = document.createElement('div');
+  meta.className = 'diagram-meta';
+
+  const titleEl = document.createElement('span');
+  titleEl.className = 'diagram-title';
+  titleEl.textContent = title || t('diagramDefault');
+  meta.appendChild(titleEl);
+
+  const actions = document.createElement('div');
+  actions.className = 'toolbar-actions';
+
+  toolbar.append(meta, actions);
+  card.appendChild(toolbar);
+
+  // Streaming guard: never invoke pele.render() on an unclosed fence
+  if (!closed) {
+    const badge = document.createElement('span');
+    badge.className = 'badge badge-warn';
+    badge.textContent = 'streaming';
+    meta.appendChild(badge);
+
+    const notice = document.createElement('div');
+    notice.className = 'fallback-notice';
+    notice.textContent = t('streamingGuard');
+    card.appendChild(notice);
+
+    const pre = document.createElement('pre');
+    pre.className = 'code-block';
+    const codeEl = document.createElement('code');
+    codeEl.textContent = code;
+    pre.appendChild(codeEl);
+    card.appendChild(pre);
+    return card;
+  }
+
+  let rendered = null;
+  let renderError = null;
+  try {
+    if (typeof window.pele?.render !== 'function') {
+      throw new Error('Pele runtime is not loaded.');
+    }
+    const idPrefix = `pele-${++diagramCounter}-`;
+    rendered = window.pele.render(code, { responsive: true, idPrefix });
+  } catch (err) {
+    renderError = err instanceof Error ? err.message : String(err);
+  }
+
+  const copySrcBtn = document.createElement('button');
+  copySrcBtn.type = 'button';
+  copySrcBtn.textContent = t('copySource');
+  copySrcBtn.onclick = () => copyText(code, copySrcBtn);
+
+  if (!rendered || typeof rendered.svg !== 'string') {
+    const badge = document.createElement('span');
+    badge.className = 'badge badge-warn';
+    badge.textContent = 'fallback';
+    meta.appendChild(badge);
+    actions.appendChild(copySrcBtn);
+
+    const notice = document.createElement('div');
+    notice.className = 'fallback-notice';
+    notice.textContent = `${t('syntaxFallback')} ${renderError || ''}`.trim();
+    card.appendChild(notice);
+
+    const pre = document.createElement('pre');
+    pre.className = 'code-block';
+    const codeEl = document.createElement('code');
+    codeEl.textContent = code;
+    pre.appendChild(codeEl);
+    card.appendChild(pre);
+    return card;
+  }
+
+  if (rendered.type) {
+    const typeBadge = document.createElement('span');
+    typeBadge.className = 'badge';
+    typeBadge.textContent = rendered.type;
+    meta.appendChild(typeBadge);
+  }
+
+  let scale = 1;
+  let showingSource = false;
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'pele-diagram-wrapper';
+
+  const stage = document.createElement('div');
+  stage.className = 'pele-diagram-stage';
+  stage.innerHTML = rendered.svg;
+  wrapper.appendChild(stage);
+
+  const sourcePre = document.createElement('pre');
+  sourcePre.className = 'code-block';
+  sourcePre.hidden = true;
+  const sourceCode = document.createElement('code');
+  sourceCode.textContent = code;
+  sourcePre.appendChild(sourceCode);
+
+  const zoomOutBtn = document.createElement('button');
+  zoomOutBtn.type = 'button';
+  zoomOutBtn.textContent = '−';
+  zoomOutBtn.setAttribute('aria-label', 'Zoom out');
+
+  const zoomResetBtn = document.createElement('button');
+  zoomResetBtn.type = 'button';
+  zoomResetBtn.textContent = t('zoomReset');
+
+  const zoomInBtn = document.createElement('button');
+  zoomInBtn.type = 'button';
+  zoomInBtn.textContent = '+';
+  zoomInBtn.setAttribute('aria-label', 'Zoom in');
+
+  const applyScale = () => {
+    stage.style.transform = scale === 1 ? '' : `scale(${scale})`;
+    zoomResetBtn.textContent = `${Math.round(scale * 100)}%`;
+  };
+
+  zoomOutBtn.onclick = () => {
+    scale = Math.max(0.5, Math.round((scale - 0.15) * 100) / 100);
+    applyScale();
+  };
+  zoomResetBtn.onclick = () => {
+    scale = 1;
+    applyScale();
+  };
+  zoomInBtn.onclick = () => {
+    scale = Math.min(2.5, Math.round((scale + 0.15) * 100) / 100);
+    applyScale();
+  };
+
+  const toggleBtn = document.createElement('button');
+  toggleBtn.type = 'button';
+  toggleBtn.textContent = t('source');
+  toggleBtn.onclick = () => {
+    showingSource = !showingSource;
+    wrapper.hidden = showingSource;
+    sourcePre.hidden = !showingSource;
+    toggleBtn.textContent = showingSource ? t('diagram') : t('source');
+    toggleBtn.classList.toggle('active', showingSource);
+  };
+
+  const copySvgBtn = document.createElement('button');
+  copySvgBtn.type = 'button';
+  copySvgBtn.textContent = t('copySvg');
+  copySvgBtn.onclick = () => copyText(rendered.svg, copySvgBtn);
+
+  actions.append(zoomOutBtn, zoomResetBtn, zoomInBtn, toggleBtn, copySrcBtn, copySvgBtn);
+  card.append(wrapper, sourcePre);
+  return card;
+}
+
+function extractMessageText(hostContext) {
+  const ctx = hostContext?.cindy?.context;
+  if (!ctx || typeof ctx !== 'object') return null;
+  const msg = ctx.message;
+  if (typeof msg === 'string') return msg;
+  if (msg && typeof msg === 'object') {
+    if (typeof msg.text === 'string') return msg.text;
+    if (typeof msg.content === 'string') return msg.content;
+    if (Array.isArray(msg.content)) {
+      return msg.content
+        .map((part) => (typeof part === 'string' ? part : typeof part?.text === 'string' ? part.text : ''))
+        .join('\n');
+    }
+  }
+  if (typeof ctx.text === 'string') return ctx.text;
+  if (typeof ctx.content === 'string') return ctx.content;
+  return null;
+}
+
+function renderMessageMode(messageText) {
+  root.replaceChildren();
+  const segments = parseMarkdownSegments(messageText);
+  const hasMermaid = segments.some((s) => s.type === 'mermaid');
+
+  if (!hasMermaid) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = t('noMermaid');
+    root.appendChild(empty);
+  }
+
+  let diagramIndex = 0;
+  for (const seg of segments) {
+    if (seg.type === 'mermaid') {
+      diagramIndex += 1;
+      const title = `${t('diagramDefault')} #${diagramIndex}`;
+      root.appendChild(createMermaidCard(seg.code, { title, closed: seg.closed }));
+    } else if (seg.type === 'code') {
+      const wrap = document.createElement('div');
+      wrap.className = 'generic-code-wrap';
+      if (seg.lang) {
+        const langEl = document.createElement('div');
+        langEl.className = 'generic-code-lang';
+        langEl.textContent = seg.lang;
+        wrap.appendChild(langEl);
+      }
+      const pre = document.createElement('pre');
+      pre.className = 'code-block';
+      const codeEl = document.createElement('code');
+      codeEl.textContent = seg.code;
+      pre.appendChild(codeEl);
+      wrap.appendChild(pre);
+      root.appendChild(wrap);
+    } else if (seg.type === 'prose') {
+      const div = document.createElement('div');
+      div.className = 'prose-segment';
+      div.textContent = seg.text;
+      root.appendChild(div);
+    }
+  }
+}
+
+function renderPlaygroundMode() {
+  root.replaceChildren();
+
+  const grid = document.createElement('div');
+  grid.className = 'playground-grid';
+
+  const editorPanel = document.createElement('div');
+  editorPanel.className = 'editor-panel';
+
+  const header = document.createElement('div');
+  header.className = 'editor-header';
+
+  const label = document.createElement('strong');
+  label.textContent = t('editorLabel');
+
+  const sampleRow = document.createElement('div');
+  sampleRow.className = 'sample-row';
+
+  const previewHost = document.createElement('div');
+
+  const textarea = document.createElement('textarea');
+  textarea.className = 'mermaid-input';
+  textarea.value = playgroundCode;
+  textarea.spellcheck = false;
+
+  const updatePreview = () => {
+    playgroundCode = textarea.value;
+    previewHost.replaceChildren(
+      createMermaidCard(playgroundCode, { title: t('playgroundTitle'), closed: true }),
+    );
+  };
+
+  for (const [key, labelKey] of [
+    ['flow', 'sampleFlow'],
+    ['seq', 'sampleSeq'],
+    ['state', 'sampleState'],
+  ]) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = t(labelKey);
+    btn.onclick = () => {
+      textarea.value = SAMPLES[key];
+      updatePreview();
+    };
+    sampleRow.appendChild(btn);
+  }
+
+  let timer = null;
+  textarea.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(updatePreview, 120);
+  });
+
+  header.append(label, sampleRow);
+  editorPanel.append(header, textarea);
+  grid.append(editorPanel, previewHost);
+  root.appendChild(grid);
+
+  updatePreview();
+}
+
+function renderApp() {
+  const hostContext = app.getHostContext() || {};
+  applyHostTheme(hostContext);
+
+  if (toolPayload && typeof toolPayload.code === 'string') {
+    root.replaceChildren(
+      createMermaidCard(toolPayload.code, {
+        title: toolPayload.title || t('diagramDefault'),
+        closed: true,
+      }),
+    );
+    return;
+  }
+
+  const inputMode = hostContext?.cindy?.input?.mode;
+  const viewId = hostContext?.cindy?.source?.viewId;
+  const messageText = extractMessageText(hostContext);
+
+  if (messageText !== null && inputMode !== 'playground' && viewId !== 'playground') {
+    renderMessageMode(messageText);
+    return;
+  }
+
+  if (inputMode === 'playground' || viewId === 'playground' || hostContext?.cindy?.source?.sessionId === null) {
+    renderPlaygroundMode();
+    return;
+  }
+
+  const empty = document.createElement('div');
+  empty.className = 'empty-state';
+  empty.textContent = t('waitingResult');
+  root.replaceChildren(empty);
+}
+
+app.ontoolresult = (result) => {
+  const meta = result?._meta;
+  if (meta && typeof meta.code === 'string') {
+    toolPayload = { code: meta.code, title: typeof meta.title === 'string' ? meta.title : '' };
+    renderApp();
+  }
+};
+
+app.onhostcontextchanged = () => {
+  renderApp();
+};
+
+app.onteardown = async () => ({});
+
+try {
+  await app.connect();
+  renderApp();
+} catch {
+  // Standalone preview fallback outside Cindy host
+  renderPlaygroundMode();
+}
+</script>
+</body>
+</html>

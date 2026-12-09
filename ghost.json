@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 3,
+  "id": "pele-mermaid",
+  "name": "Pele Mermaid",
+  "description": "Render Mermaid diagrams into fast, theme-aware SVGs offline in Cindy, powered by Pele (pele.run). Includes the render_mermaid tool, an assistant message renderer with streaming safety and syntax fallback, a live playground, and automatic Light/Dark theming.",
+  "whenToUse": "When the user wants to render, visualize, or preview a Mermaid diagram (flowchart, sequence, class, state, ER, Gantt, etc.) with Pele (pele.run) or view Mermaid code blocks in an assistant reply as theme-aware SVGs.",
+  "version": "1.0.0",
+  "minCindyVersion": "0.1.168",
+  "entry": "main.js",
+  "launch": "on-demand",
+  "command": "pele",
+  "readme": {
+    "en": "README.md",
+    "zh-CN": "README.zh-CN.md"
+  },
+  "locales": {
+    "en": "locales/en.json",
+    "zh-CN": "locales/zh-CN.json"
+  },
+  "tools": [
+    {
+      "name": "render_mermaid",
+      "description": "Render a Mermaid diagram into an interactive, theme-aware SVG card using Pele.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Mermaid diagram source code (without surrounding ```mermaid fences)."
+          },
+          "title": {
+            "type": "string",
+            "description": "Optional short title displayed above the diagram."
+          }
+        },
+        "required": ["code"],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "mcpApps": {
+    "ui": {
+      "resources": [
+        {
+          "uri": "ui://pele-mermaid/viewer/v1",
+          "file": "ui/viewer.html",
+          "prefersBorder": true,
+          "initialHeight": 320,
+          "csp": {
+            "connectDomains": [],
+            "resourceDomains": []
+          }
+        }
+      ],
+      "tools": {
+        "render_mermaid": {
+          "resourceUri": "ui://pele-mermaid/viewer/v1",
+          "visibility": ["model"]
+        }
+      }
+    },
+    "host": {
+      "views": [
+        {
+          "id": "message-viewer",
+          "title": "Pele Mermaid",
+          "resourceUri": "ui://pele-mermaid/viewer/v1",
+          "scope": "task"
+        },
+        {
+          "id": "playground",
+          "title": "Pele Mermaid Playground",
+          "resourceUri": "ui://pele-mermaid/viewer/v1",
+          "scope": "global"
+        }
+      ],
+      "contributions": [
+        {
+          "id": "message-body",
+          "title": "Pele Mermaid",
+          "position": "message.body",
+          "view": "message-viewer",
+          "match": {
+            "roles": ["assistant"]
+          }
+        },
+        {
+          "id": "message-actions",
+          "title": "Pele Mermaid",
+          "position": "message.actions",
+          "view": "message-viewer",
+          "match": {
+            "roles": ["assistant"]
+          }
+        }
+      ],
+      "commands": [
+        {
+          "id": "open-playground",
+          "title": "Open Pele Mermaid Playground",
+          "view": "playground",
+          "arguments": {
+            "mode": "playground"
+          }
+        }
+      ],
+      "capabilities": ["context"]
+    }
+  }
+}
